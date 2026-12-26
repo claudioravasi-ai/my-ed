@@ -1,8 +1,8 @@
 {
  "id": "/my-ed/",
- "name": "MY-ED · Endoscopia alta en paralelo",
+ "name": "MY-ED · Orientador de endoscopia alta",
  "short_name": "MY-ED",
- "description": "Endoscopia alta: video, dibujo de la punta y endoscopio avanzando juntos. Didáctico.",
+ "description": "Endoscopia alta: orientador con lesiones, video y endoscopio avanzando juntos. Didáctico.",
  "lang": "es-AR",
  "start_url": "./",
  "scope": "./",

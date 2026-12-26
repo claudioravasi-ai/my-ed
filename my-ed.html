@@ -63,9 +63,9 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}footer a
 </div><div>
 <div id="res"><svg id="mapa" viewBox="0 0 300 390" role="img" aria-label="Mapa: por dónde va la punta del endoscopio, visto de frente"></svg><div aria-live="polite"><div id="hora"></div><div id="pared"></div><div id="hacia"></div></div></div>
 <p id="nota"></p>
-<div class="blk" id="donde"><svg viewBox="0 0 680 470" role="img" aria-label="Posición en la sala: paciente en decúbito lateral izquierdo, endoscopista frente a su cara y abdomen, monitor detrás de su espalda"><use href="#salaG"/></svg><ul id="lados"></ul></div>
 <div class="blk"><h3>Agregar un hallazgo en este tramo</h3><div class="fila" id="halls"></div><div id="activo" hidden></div></div>
 <div class="blk"><h3>Hallazgos marcados</h3><p id="vacio" class="mut">Todavía no hay. Quedan dibujados y se ven al pasar el recorrido.</p><ul id="lista"></ul><div class="fila"><button id="copiar" hidden>Copiar texto</button><button id="borrar" hidden>Borrar todos</button><button id="ejemplo">Cargar ejemplo</button></div><p id="cop" class="mut" aria-live="polite"></p></div>
+<div class="blk" id="donde"><svg viewBox="0 0 680 470" role="img" aria-label="Posición en la sala: paciente en decúbito lateral izquierdo, endoscopista frente a su cara y abdomen, monitor detrás de su espalda"><use href="#salaG"/></svg><ul id="lados"></ul></div>
 <div class="blk"><h3>¿Dónde queda cada pared?</h3><div class="par" id="paredes"></div></div>
 <div class="blk" id="refe"><h3>Referencia de la glotis y el esófago</h3><div class="fila"><button data-r="0">Lámina: anterior a las 9 h</button><button data-r="1">Publicada: anterior a las 12 h</button></div><p class="mut" style="margin-top:8px">Son la misma pared vista con un cuarto de vuelta de diferencia. Elegí la que coincide con tu manera de tomar el endoscopio.</p></div>
 <div class="blk" id="giro"><h3>Ajustar por lo que ves</h3><p id="gt"></p><div class="fila"><button id="menos" aria-label="Una hora menos">−1 h</button><output id="gh"></output><button id="mas" aria-label="Una hora más">+1 h</button></div></div>
@@ -403,12 +403,12 @@ const panel=()=>{const o=T[cur],fa=document.activeElement,fid=fa&&fa.id,fw=fa?.d
   +(f.praga?`<div class="fila">${['C','M'].map((n,i)=>`<button id="p${i}a" data-p="${i}" data-d="-1" aria-label="${n} un centímetro menos">−</button><output>${n}${act.g[i]}</output><button id="p${i}b" data-p="${i}" data-d="1" aria-label="${n} un centímetro más">+</button>`).join('')}</div>`:'')
   +`<p style="margin:10px 0">${f.g?f.g[act.g][1]+' ':''}${f.dd?f.dd(act.st)+' ':''}${f.d||''}${f.d2||''}${nov?' En este tramo la mucosa se ve conservada.':''}</p>`+(f.p!=null&&!f.fijo?'<p class="mut">Tocá la imagen para ubicarlo.</p>':'')+'<button id="quitar">Quitar este hallazgo</button>'}
  $('vacio').hidden=!!M.length;$('copiar').hidden=$('borrar').hidden=!M.length;$('ejemplo').hidden=!!M.length;
- $('lista').innerHTML=[...M].sort((a,b)=>a.st-b.st).map(x=>`<li><span>${texto(x)}</span><button data-i="${M.indexOf(x)}" aria-label="Ver ${F[x.id].n}">Ver</button></li>`).join('');
+ $('lista').innerHTML=[...M].sort((a,b)=>a.st-b.st).map(x=>`<li><span>${texto(x)}</span><button data-i="${M.indexOf(x)}" data-s="${x.st}" aria-label="Ver ${F[x.id].n}">Ver</button></li>`).join('');
  $('paredes').innerHTML=o.o.map((w,i)=>btn(w,hw(cur,i))).join('');
  $('refe').hidden=!o.es;for(const b of $('refe').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.r==pub);
  $('giro').hidden=!o.ref;if(o.ref){$('gt').textContent=`Marcá a qué hora ves ${o.ref[0]}:`;$('gh').textContent=hh(hw(cur,o.ref[1]));}toq();
  $('play').textContent=play?'Pausa':vk>=0?'Seguir':t>=N-1?'Repetir':'Iniciar';$('ant').disabled=t<=0;$('sig').disabled=t>=N-1;
- if(fid&&$(fid)&&document.activeElement!==$(fid))$(fid).focus({preventScroll:true});else if(fw)$('paredes').querySelector(`[data-w=${fw}]`)?.focus({preventScroll:true})};
+ if(fid&&$(fid)&&document.activeElement!==$(fid))$(fid).focus({preventScroll:true});else if(fw)$('paredes').querySelector(`[data-w=${fw}]`)?.focus({preventScroll:true});if(window!==parent)try{parent.MYEDcambio?.()}catch{}};
 const todo=()=>{pinta();panel()};
 // ---------- película ----------
 let last=0,espera=0,meta=null,raf=0;
@@ -455,7 +455,7 @@ $('ejemplo').onclick=()=>{agrega('par',1);agrega('var',3,1);agrega('esf',4,1);ag
 $('copiar').onclick=async()=>{const s=[...M].sort((a,b)=>a.st-b.st).map(texto).join('\n');try{await navigator.clipboard.writeText(s);$('cop').textContent='Copiado. Revisalo antes de usarlo en el informe.'}catch{$('cop').textContent='No se pudo copiar solo. Marcá el texto de la lista y copialo a mano.'}};
 $('refe').onclick=e=>{const b=e.target.closest('button');if(b){pub=+b.dataset.r;todo();if(Q&&T[Q.i].es)preg()}};
 $('menos').onclick=()=>{pt2(30);todo()};$('mas').onclick=()=>{pt2(-30);todo()};$('neutro').onclick=()=>{tor=0;todo()};
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT/.test(e.target.tagName)||e.target===$('mon'))return;if(e.key==' '&&e.target.tagName!='BUTTON'){$('play').click();e.preventDefault()}else if(e.shiftKey&&/^Arrow(Left|Right)$/.test(e.key)){pt2(e.key=='ArrowRight'?10:-10);refres();e.preventDefault()}else if(e.key=='ArrowRight')sigue();else if(e.key=='ArrowLeft')atras()});
+addEventListener('keydown',e=>{if(document.body.classList.contains('trio')){if(e.target!==$('mon')||e.key==' ')try{if(parent.MYEDtecla?.(e.key))e.preventDefault()}catch{}return}if(e.ctrlKey||e.metaKey||e.altKey||/INPUT/.test(e.target.tagName)||e.target===$('mon'))return;if(e.key==' '&&e.target.tagName!='BUTTON'){$('play').click();e.preventDefault()}else if(e.shiftKey&&/^Arrow(Left|Right)$/.test(e.key)){pt2(e.key=='ArrowRight'?10:-10);refres();e.preventDefault()}else if(e.key=='ArrowRight')sigue();else if(e.key=='ArrowLeft')atras()});
 // ---------- práctica ----------
 let ok=0,tot=0;
 const preg=()=>{let n;do n=Math.floor(Math.random()*N*4);while(Q&&n==Q.n);const i=Math.floor(n/4),k=n%4,h=m(RN(i)+k*3);Q={n,i,k,h,done:false};
@@ -465,7 +465,7 @@ $('resp').onclick=e=>{const b=e.target.closest('button');if(!b||Q.done)return;Q.
 $('otra').onclick=preg;
 const inicio=d=>{if(d&&Array.isArray(d.M)){M=d.M.filter(x=>F[x.id]&&T[x.st]);pub=d.pub?1:0;t=cur=Math.min(N-1,d.cur|0)}arma();todo();preg();if(U){new IntersectionObserver(e=>{visto=e[0].isIntersecting}).observe($('caja'));requestAnimationFrame(vive);for(let i=0;i<N;i++)setTimeout(()=>busca(i),150*i+300)}};
 // la página del video en paralelo maneja el avance desde afuera
-window.MYED={T:T.map(o=>o.n),luz:luz2,pon(a,b,q,l){if(l!=luzN)luz2(l);play=false;meta=null;vk=-1;if(a==b||q<=0||q>=1){const z=q>=1?b:a;if(!par&&t==z)return;par=null;t=cur=z;todo()}else{if(!par||par.a!=a||par.b!=b){par=tramo(a,b);act=null}par.q=q;pinta()}},tq(d){if(d==null)tor=0;else pt2(d);refres()},info:()=>[$('hora').textContent,$('pared').textContent,$('pared').style.color],ver:()=>({t,cur,par:par&&{...par},luzN,luzV,tor,vk,play})};
+window.MYED={T:T.map(o=>o.n),luz:luz2,pon(a,b,q,l){if(l!=luzN)luz2(l);play=false;meta=null;vk=-1;if(a==b||q<=0||q>=1){const z=q>=1?b:a;if(!par&&t==z)return;par=null;t=cur=z;todo()}else{if(!par||par.a!=a||par.b!=b){par=tramo(a,b);act=null}par.q=q;pinta()}},tq(d){if(d==null)tor=0;else pt2(d);refres()},en(i){if(cur!=i)act=null;suelta();play=false;meta=null;t=cur=i;todo()},modo(c){const B=document.body.classList;for(const k of['par','trio'])B.toggle(k,!c);para();scrollTo(0,0);if(c&&U){const n=Math.min(720,innerWidth)*(window.devicePixelRatio||1)>520?1024:512;if(n>tam){tam=n;for(const k in tex)delete tex[k];for(let i=0;i<N;i++)setTimeout(()=>busca(i),150*i)}}},info:()=>[$('hora').textContent,$('pared').textContent,$('pared').style.color],ver:()=>({t,cur,par:par&&{...par},luzN,luzV,tor,vk,play})};
 if(location.hash=='#paralelo'||location.hash=='#trio')document.body.classList.add('par');if(location.hash=='#trio')document.body.classList.add('trio');
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({M,pub,cur}));if(hot?.ready)hot.ready(inicio);else inicio(hot?.data);
 
