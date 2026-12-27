@@ -23,36 +23,40 @@ ul{list-style:none;margin:0 0 12px;padding:0}li{border:1px solid var(--line);bor
 @media(max-height:480px) and (min-width:560px){main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 18px;grid-template-rows:auto 1fr auto}#cab,#ctl{grid-column:1/-1;max-width:none;width:100%}#dos{max-width:none;width:100%;margin:0;align-self:start}#txt{margin:0;min-height:0}}
 </style></head><body><main>
 <div id="cab"><h1>Tu estudio en dibujos</h1><p id="av">Es un dibujo de lo que informó tu médico, no una imagen de tu estudio. No reemplaza el informe ni la consulta.</p></div>
-<div id="dos"><figure><div class="m"><iframe id="myed" src="my-ed.html?v=4#trio" title="Dibujo de lo que se ve por dentro" tabindex="-1"></iframe></div><figcaption>Cómo se ve por dentro</figcaption></figure><figure><div class="m"><svg id="endo" role="img" aria-label="Dibujo del cuerpo con el endoscopio: por dónde va"></svg></div><figcaption>Por dónde va el endoscopio</figcaption></figure></div>
+<div id="dos"><figure><div class="m"><iframe id="myed" title="Dibujo de lo que se ve por dentro" tabindex="-1"></iframe></div><figcaption>Cómo se ve por dentro</figcaption></figure><figure><div class="m"><svg id="endo" role="img" aria-label="Dibujo del cuerpo con el endoscopio: por dónde va"></svg></div><figcaption>Por dónde va el endoscopio</figcaption></figure></div>
 <div id="txt" aria-live="polite"><p class="mut">Un momento…</p></div>
 <div id="ctl"><button id="ant" disabled>Atrás</button><button id="sig" disabled>Empezar</button></div>
-</main><script src="endoscopio.js?v=2"></script><script>{
+</main><script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),W=()=>$('myed').contentWindow?.MYED;
 // por dónde pasa el endoscopio, dicho en simple
-const NOM=['La garganta','La parte alta del esófago','La parte media del esófago','El final del esófago','La unión del esófago con el estómago','La parte alta del estómago','La parte media del estómago','La parte final del estómago','La punta se dobla para mirar hacia atrás','La entrada del estómago, mirada desde adentro','La salida del estómago','El comienzo del duodeno','La segunda parte del duodeno'];
-const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches,FIN=12;
+const NOME=['La garganta','La parte alta del esófago','La parte media del esófago','El final del esófago','La unión del esófago con el estómago','La parte alta del estómago','La parte media del estómago','La parte final del estómago','La punta se dobla para mirar hacia atrás','La entrada del estómago, mirada desde adentro','La salida del estómago','El comienzo del duodeno','La segunda parte del duodeno'];
+const NOMC=['El canal anal','El recto','La punta se dobla para mirar el recto desde adentro','El colon sigmoides','El colon descendente, del lado izquierdo','La curva izquierda del colon','El colon transverso, que cruza la panza','La curva derecha del colon','El colon ascendente, del lado derecho','El ciego, donde empieza el colon','La punta se dobla en el ciego y mira la válvula desde abajo','El final del intestino delgado'];
+let NOM=NOME,vcc=false,R=[];// R: tramos por los que pasa el recorrido, en orden
+const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;let FIN=12;
 let D=null,P=[],i=-1,x=0,meta=0,ult=0,raf=0,estado='espera';
-SCOPE.monta($('endo'));
-const pinta=()=>{const a=Math.min(FIN,Math.floor(x+1e-6)),b=Math.min(FIN,a+1),q=x-a;W().pon(a,b,q<1e-3?0:q,0);SCOPE.pinta(a,b,q<1e-3?0:q,0,0)};
+const pinta=()=>{const n=Math.min(FIN,Math.floor(x+1e-6)),a=R[n],b=R[Math.min(FIN,n+1)],q=x-n;W().pon(a,b,q<1e-3?0:q,0);SCOPE.pinta(a,b,q<1e-3?0:q,0,0)};
 // al saltar directo, el dibujo del cuerpo se acomoda con un pase corto: hay que darle ese tiempo
 const asienta=()=>{const h=performance.now()+650,g=()=>{if(raf)return;pinta();if(performance.now()<h)requestAnimationFrame(g)};g()};
 const di=h=>{if($('txt').dataset.h!==h){$('txt').dataset.h=h;$('txt').innerHTML=h}};
-const cuenta=n=>n==1?'1 hallazgo':n+' hallazgos';
+const cuenta=n=>n==1?'1 parada':n+' paradas';
 const ficha=(h,k)=>`<p class="et">${k}</p><h2>${esc(h.n)}</h2><p class="mut">En ${esc(h.l)}</p><p>${esc(h.p)}</p>${h.s?`<p>${esc(h.s)}</p>`:''}`;
-const paso=t=>{raf=0;const dt=Math.max(0,Math.min(60,t-ult))/1000;ult=t;x=quieto?meta:Math.min(meta,x+dt*.62);pinta();const n=NOM[Math.round(x)];if(x<meta){di(`<p class="et">Avanzando</p><h2>${n}</h2>`);raf=requestAnimationFrame(paso)}else llega()};
+const paso=t=>{raf=0;const dt=Math.max(0,Math.min(60,t-ult))/1000;ult=t;x=quieto?meta:Math.min(meta,x+dt*.62);pinta();const n=NOM[R[Math.round(x)]];if(x<meta){di(`<p class="et">Avanzando</p><h2>${n}</h2>`);raf=requestAnimationFrame(paso)}else llega()};
 const anda=()=>{estado='anda';boton();if(!raf){ult=performance.now();raf=requestAnimationFrame(paso)}};
-const llega=()=>{estado=i>=P.length?'fin':'para';asienta();if(estado=='para')di(ficha(P[i],`Hallazgo ${i+1} de ${P.length}`));else fin();boton()};
-const fin=()=>di(`<p class="et">Terminó el recorrido</p><h2>${P.length+D.t.length?'Esto es lo que informó tu médico':'No hay hallazgos para mostrar en este recorrido'}</h2>${P.length?'<ul>'+P.map(h=>`<li><b>${esc(h.n)}</b>En ${esc(h.l)}</li>`).join('')+'</ul>':''}${D.t.length?'<p class="mut">También figura en tu informe, sin dibujo:</p><ul>'+D.t.map(h=>`<li>${h.n?`<b>${esc(h.n)}</b>`:''}${esc(h.p)}${h.s?' '+esc(h.s):''}</li>`).join('')+'</ul>':''}${D.m?'<p>Tu informe tiene más datos que no están en este recorrido.</p>':''}<p>Leé tu informe completo: ahí están el tratamiento y los controles. Si tenés dudas, consultá a tu médico.</p>`);
-const boton=()=>{$('ant').disabled=i<=0&&estado!='fin'||estado=='anda'&&i<=0;$('sig').disabled=false;$('sig').textContent=estado=='anda'?(i<P.length?'Ir al hallazgo':'Ir al final'):estado=='fin'?'Ver de nuevo':i<0?'Empezar':'Seguir'};
+const llega=()=>{estado=i>=P.length?'fin':'para';asienta();if(estado=='para')di(ficha(P[i],`Parada ${i+1} de ${P.length}`));else fin();boton()};
+const fin=()=>di(`<p class="et">Terminó el recorrido</p>${D.i?'<p>El recorrido termina en la parte que figura vista en tu informe: el estudio no llegó al final del colon.</p>':''}${D.c?'<p>El dibujo es de un colon sin operar: no muestra cómo quedó el tuyo después de la cirugía.</p>':''}<h2>${P.length+D.t.length?'Esto es lo que informó tu médico':'No hay hallazgos para mostrar en este recorrido'}</h2>${P.length?'<ul>'+P.map(h=>`<li><b>${esc(h.n)}</b>En ${esc(h.l)}</li>`).join('')+'</ul>':''}${D.t.length?'<p class="mut">'+(P.length?'También figura en tu informe, sin dibujo:':'Figura en tu informe, sin dibujo:')+'</p><ul>'+D.t.map(h=>`<li>${h.n?`<b>${esc(h.n)}</b>`:''}${esc(h.p)}${h.s?' '+esc(h.s):''}</li>`).join('')+'</ul>':''}${D.m?'<p>Tu informe tiene más datos que no están en este recorrido.</p>':''}<p>Leé tu informe completo: ahí están el tratamiento y los controles. Si tenés dudas, consultá a tu médico.</p>`);
+const boton=()=>{$('ant').disabled=i<=0&&estado!='fin'||estado=='anda'&&i<=0;$('sig').disabled=false;$('sig').textContent=estado=='anda'?(i<P.length?'Ir a la parada':'Ir al final'):estado=='fin'?'Ver de nuevo':i<0?'Empezar':'Seguir'};
 const muestra=()=>W().marca(i>=0&&i<P.length?[P[i]]:[]);
-const va=(n,salto)=>{i=n;const m=i>=P.length?FIN:P[i].st;muestra();if(salto||m<x){x=meta=m;cancelAnimationFrame(raf);raf=0;llega()}else{meta=m;anda()}};
-const inicio=()=>{cancelAnimationFrame(raf);raf=0;i=-1;x=meta=0;estado='inicio';W().marca([]);asienta();di(`<h2>${P.length?`El recorrido se detiene en ${cuenta(P.length)}`:'El recorrido por el esófago, el estómago y el duodeno'}</h2><p>Vas a ver por dónde pasó el endoscopio. ${P.length?'En cada parada te contamos qué informó tu médico. Avanzás vos, a tu ritmo.':''}</p>`);boton()};
+const va=(n,salto)=>{i=n;const m=i>=P.length?FIN:R.indexOf(P[i].st);muestra();if(salto||m<x){x=meta=m;cancelAnimationFrame(raf);raf=0;llega()}else{meta=m;anda()}};
+const inicio=()=>{cancelAnimationFrame(raf);raf=0;i=-1;x=meta=0;estado='inicio';W().marca([]);asienta();di(`<h2>${P.length?`El recorrido tiene ${cuenta(P.length)}`:vcc?'El recorrido por el recto y el colon':'El recorrido por el esófago, el estómago y el duodeno'}</h2><p>Vas a ver por dónde pasó el endoscopio. ${P.length?'En cada parada te contamos qué informó tu médico. Avanzás vos, a tu ritmo.':''}</p>`);boton()};
 $('sig').onclick=()=>{if(estado=='anda'){x=meta;cancelAnimationFrame(raf);raf=0;llega()}else if(estado=='fin'){inicio();va(0)}else va(i+1)};
 $('ant').onclick=()=>{if(estado=='anda'||estado=='para'||estado=='fin')i>0?va(i-1,true):inicio()};
-const arranca=()=>{if(!D||!W())return;W().paciente();inicio()};
+const arranca=()=>{if(!D||!W()||!window.SCOPE)return;SCOPE.monta($('endo'));W().paciente();inicio()};
 $('myed').addEventListener('load',arranca);
 // los hallazgos llegan desde la página de LUMEN, que está en la misma dirección base; no se guardan ni salen de acá
-addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||e.data?.tipo!=='myed-dibujo'||D)return;const l=z=>Array.isArray(z)?z:[];D={t:l(e.data.t),m:e.data.m};P=l(e.data.h).filter(h=>h&&Number.isInteger(h.st)&&h.st>=0&&h.st<=FIN).sort((a,b)=>a.st-b.st);arranca()});
+addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||e.data?.tipo!=='myed-dibujo'||D)return;const l=z=>Array.isArray(z)?z:[],d=e.data;vcc=d.e==='vcc';D={t:l(d.t),m:d.m,i:vcc&&d.i,c:vcc&&d.c};const U=vcc?11:12;P=l(d.h).filter(h=>h&&Number.isInteger(h.st)&&h.st>=0&&h.st<=U).sort((a,b)=>a.st-b.st);
+ // en colon termina donde llegó el estudio, y cada retroflexión se muestra solo si se hizo
+ const tope=vcc?Math.max(1,Math.min(U,Number.isInteger(d.f)?d.f:1),...P.map(h=>h.st)):U;R=[...Array(tope+1)].map((_,k)=>k).filter(k=>!vcc||(k!=2||d.r)&&(k!=10||d.rc)||P.some(h=>h.st==k));FIN=R.length-1;NOM=vcc?NOMC:NOME;if(vcc)$('endo').setAttribute('viewBox','0 0 400 400');
+ const j=document.createElement('script');j.src=vcc?'endoscopio-colon.js?v=1':'endoscopio.js?v=2';j.onload=arranca;document.head.append(j);$('myed').src=vcc?'my-ed-vcc.html?v=1#trio':'my-ed.html?v=5#trio'});
 if(parent!==window)parent.postMessage('myed-listo',location.origin);
 setTimeout(()=>{if(!D)di('<h2>Esta página se abre desde tu informe</h2><p>Escaneá el QR del papel que te dieron, escribí tu DNI y tocá «Ver en MY-ED».</p>')},parent===window?0:6000);
 window.__e={ver:()=>({i,x,estado,n:P.length,m:W()?.ver()})};
